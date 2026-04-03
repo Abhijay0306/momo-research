@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bio-Thesis Reference Database</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Bio-related Color Palette */
+    --bg-page: #f2f7f4;        
+    --bg-surface: #ffffff;
+    --text-primary: #123524;   
+    --text-secondary: #2b593f; 
+    --text-tertiary: #6b8a7a;  
+    --border-light: #d1e3d8;
+    --border-bold: #123524;
+    --accent: #278254;         
+    --accent-light: #e6f2eb;
+    
+    --radius: 8px;
+    --shadow-soft: 0 4px 20px rgba(18, 53, 36, 0.05);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    padding: 2rem 1rem;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, .space-font {
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .db {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+    position: relative;
+    /* overflow: hidden removed to allow sticky to work */
+  }
+
+  .db-header {
+    padding: 2.5rem 2.5rem 2rem;
+    background: linear-gradient(to right, #ffffff, #f2f7f4);
+    border-bottom: 1px solid var(--border-light);
+    border-radius: var(--radius) var(--radius) 0 0; /* Added to restore rounded corners */
+  }
+
+  .db-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  .db-subtitle {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.02em;
+  }
+
+  .db-meta {
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 800px;
+  }
+
+  /* STICKY FILTERS */
+  .sticky-filters {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-light);
+    padding: 1.5rem 2.5rem 0;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .search-wrap { flex: 1; min-width: 240px; }
+
+  .search-wrap input, .select-wrap select {
+    width: 100%;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 14px;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    transition: all 0.2s ease;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  /* Custom dropdown arrow for webkit */
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: "▼";
+    font-size: 10px;
+    color: var(--text-tertiary);
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .search-wrap input:focus, .select-wrap select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+
+  .search-wrap input::placeholder { color: var(--text-tertiary); font-weight: 400; }
+  .select-wrap select { cursor: pointer; color: var(--text-secondary); padding-right: 30px; }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .chip {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border-light);
+    cursor: pointer;
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .chip:hover { border-color: var(--text-tertiary); background: var(--bg-page); }
+  .chip.on {
+    background: var(--text-primary);
+    color: #ffffff;
+    border-color: var(--text-primary);
+  }
+
+  .stat-bar {
+    display: flex;
+    gap: 24px;
+    padding: 12px 0;
+    font-family: 'Space Grotesk', sans-serif;
+    border-top: 1px dashed var(--border-light);
+  }
+
+  .stat { font-size: 13px; color: var(--text-tertiary); }
+  .stat b { color: var(--text-primary); font-weight: 700; }
+
+  /* TABLE SECTION */
+  .table-container { padding: 0 2.5rem 2.5rem; overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    margin-top: 0.5rem;
+  }
+
+  thead th {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    padding: 16px 16px 16px 0;
+    border-bottom: 2px solid var(--border-light);
+    white-space: nowrap;
+  }
+
+  th.sort { cursor: pointer; transition: color 0.2s ease; color: var(--text-secondary); }
+  th.sort:hover { color: var(--accent); }
+  .sort-ind { margin-left: 4px; color: var(--accent); }
+
+  tbody tr { border-bottom: 1px solid var(--border-light); transition: background 0.15s ease; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-page); }
+
+  td { padding: 20px 16px 20px 0; vertical-align: top; }
+  td.n { font-family: 'Space Grotesk', sans-serif; color: var(--text-tertiary); font-size: 14px; font-weight: 600; width: 30px; }
+  td.yr { font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700; color: var(--text-primary); width: 50px; }
+  td.ttl { max-width: 500px; }
+
+  .ttl-main {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+    margin-bottom: 6px;
+  }
+
+  .ttl-auth {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .ttl-summary {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    line-height: 1.5;
+    margin-bottom: 10px;
+    background: var(--bg-page);
+    padding: 8px 12px;
+    border-radius: 4px;
+    border-left: 3px solid var(--border-light);
+  }
+
+  .kw-row {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .kw-label { font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-right: 4px; }
+
+  /* Mobile Meta - Hidden on Desktop */
+  .mobile-meta { display: none; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  /* Bio Palette Tags */
+  .t-prot { background: #e2f0e9; color: #1e5c3a; }
+  .t-ninf { background: #fceceb; color: #a13d39; }
+  .t-dev  { background: #eef3d5; color: #5c6b16; }
+  .t-rev  { background: #e6e9eb; color: #405059; }
+  .t-nvol { background: #e8ebfa; color: #3b4b94; }
+  .t-sc   { background: #fcedf4; color: #91275d; }
+  .t-topo { background: #faede6; color: #8a411c; }
+
+  td.jrn { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+  .jvol { font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 400; color: var(--text-tertiary); margin-top: 4px; }
+  
+  td.acc { text-align: left; width: 90px; }
+  .pill {
+    font-family: 'Space Grotesk', sans-serif;
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .p-free { background: var(--accent-light); color: var(--accent); border: 1px solid #c2e0cf; }
+  .p-paid { background: #fcf0f0; color: #ab4242; border: 1px solid #f2d5d5; }
+
+  td.doi { width: 130px; }
+  .doi-link {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+    word-break: break-all;
+    transition: color 0.2s ease;
+  }
+  .doi-link:hover { color: var(--text-primary); text-decoration: underline; }
+  
+  .empty {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-tertiary);
+    font-size: 15px;
+    background: var(--bg-page);
+    border-radius: var(--radius);
+    margin-top: 1rem;
+  }
+
+  /* --- MOBILE OPTIMIZATIONS --- */
+  @media(max-width: 768px) {
+    body { padding: 0; background-color: var(--bg-surface); }
+    .db { border: none; border-radius: 0; box-shadow: none; }
+    .db-header { padding: 1.5rem 1rem 1rem; border-radius: 0; }
+    .db-subtitle { font-size: 22px; }
+    
+    .sticky-filters { padding: 1rem 1rem 0; }
+    
+    /* Grid layout for inputs on mobile */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+    .search-wrap { grid-column: 1 / -1; }
+    
+    /* Swipeable chips */
+    .chip-row {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 0.5rem;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; /* Firefox */
+    }
+    .chip-row::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+    
+    .stat-bar { gap: 12px; justify-content: space-between; font-size: 11px; }
+    .stat-bar .stat:first-child { display: none; } /* Hide total count to save space */
+    
+    .table-container { padding: 0 1rem 1.5rem; border-top: 1px solid var(--border-light); }
+    
+    table { margin-top: 0; }
+    thead th { padding: 12px 12px 12px 0; }
+    td { padding: 16px 12px 16px 0; }
+    
+    /* Hide non-essential columns, shift data to title column */
+    td.n, td.jrn, td.doi { display: none; }
+    th:first-child { display: none; } /* Hide # header */
+    th:nth-child(4), th:nth-child(6) { display: none; } /* Hide Journal & DOI headers */
+    
+    td.ttl { max-width: 100%; }
+    
+    /* Show mobile meta data */
+    .mobile-meta {
+      display: block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-light);
+    }
+    .mobile-meta strong { color: var(--text-primary); }
+    .mobile-meta a { color: var(--accent); text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="db">
+  <div class="db-header">
+    <div class="db-title">Reference Database</div>
+    <div class="db-subtitle">BBB Integrity, Proteomics &amp; Neuroinflammation</div>
+    <div class="db-meta">Comprehensive review of age-related changes in blood–brain barrier integrity, neuroinflammatory signaling, and comparative proteomic analysis.</div>
+  </div>
+
+  <div class="sticky-filters">
+    <div class="controls">
+      <div class="search-wrap">
+        <input id="srch" type="text" placeholder="Search papers, authors, summaries..." oninput="render()">
+      </div>
+      <div class="select-wrap">
+        <select id="yr-from" onchange="render()">
+          <option value="">From year</option>
+          <option>2015</option><option>2019</option><option>2021</option><option>2022</option>
+          <option>2023</option><option>2024</option><option>2025</option>
+        </select>
+      </div>
+      <div class="select-wrap">
+        <select id="yr-to" onchange="render()">
+          <option value="">To year</option>
+          <option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option>
+        </select>
+      </div>
+      <div class="select-wrap">
+        <select id="acc-f" onchange="render()">
+          <option value="">All Access</option>
+          <option value="free">Open Access</option>
+          <option value="paid">Paywalled</option>
+        </select>
+      </div>
+      <div class="select-wrap">
+        <select id="sort-by" onchange="render()">
+          <option value="id">Default Sort</option>
+          <option value="year_desc">Year (Newest)</option>
+          <option value="year_asc">Year (Oldest)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="chip-row" id="chips"></div>
+
+    <div class="stat-bar">
+      <div class="stat">Showing <b id="cnt">0</b> of <b id="tot">0</b> publications</div>
+      <div class="stat"><b id="free-cnt">0</b> Open Access</div>
+      <div class="stat"><b id="paid-cnt">0</b> Paywalled</div>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th class="n">#</th>
+          <th class="sort" onclick="toggleSort('year')">Year <span class="sort-ind" id="si-year">↓</span></th>
+          <th>Publication Details</th>
+          <th>Journal</th>
+          <th>Access</th>
+          <th>DOI</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none">No matching publications found. Adjust your filters.</div>
+  </div>
+</div>
+
+<script>
+const CATS={
+  prot:{cls:'t-prot',label:'Proteomics'},
+  ninf:{cls:'t-ninf',label:'Neuroinflammation'},
+  dev:{cls:'t-dev',label:'Development'},
+  rev:{cls:'t-rev',label:'Review'},
+  nvol:{cls:'t-nvol',label:'NVU / Pericyte'},
+  sc:{cls:'t-sc',label:'Single-Cell'},
+  topo:{cls:'t-topo',label:'Tight Junction'}
+};
+
+const P=[
+  {id:1,year:2024,star:1,title:"Proteomics of mouse brain endothelium uncovers dysregulation of vesicular transport pathways during aging",auth:"Todorov-Völgyi, González-Gallego et al. (LMU Munich)",jrn:"Nature Aging",vol:"4:595–612",acc:"paid",cats:["prot"],doi:"https://doi.org/10.1038/s43587-024-00598-z",summary:"Maps the proteomic landscape of aging mouse brain endothelium, highlighting significant deficits in vesicular transport mechanisms.",kw:["Endothelium", "Vesicular Transport", "Aging"]},
+  {id:2,year:2025,star:1,title:"Proteomic profiling reveals age-related changes in transporter proteins in the human blood–brain barrier",auth:"Zhou, Azimi et al. (UCSF/Uppsala)",jrn:"Scientific Reports",vol:"2025",acc:"free",cats:["prot"],doi:"https://doi.org/10.1038/s41598-025-31224-6",summary:"Identifies specific shifts in transporter protein abundance and function at the human BBB associated with biological aging.",kw:["Human BBB", "Transporter Proteins", "Biomarkers"]},
+  {id:3,year:2024,star:1,title:"Molecular signatures of neurodegenerative diseases by proteomic & phosphoproteomic analyses in aging mouse brain",auth:"[LMU Munich group]",jrn:"Mol & Cell Proteomics",vol:"100779",acc:"paid",cats:["prot"],doi:"https://doi.org/10.1016/j.mcpro.2024.100779",summary:"Employs advanced phosphoproteomics to trace kinase signaling alterations linked to neurodegeneration in older mice.",kw:["Phosphoproteomics", "Neurodegeneration", "Kinase Signaling"]},
+  {id:4,year:2023,star:1,title:"Proteomic characterization of aging-driven changes in the mouse brain by co-expression network analysis",auth:"Tsumagari, Sato et al. (Keio/RIKEN)",jrn:"Scientific Reports",vol:"13:18191",acc:"free",cats:["prot","ninf"],doi:"https://doi.org/10.1038/s41598-023-45570-w",summary:"Utilizes network analysis to group aging-related proteins into co-expressed modules, pinpointing neuroinflammatory clusters.",kw:["Co-expression Networks", "Systems Biology", "Inflammation"]},
+  {id:5,year:2023,title:"Proteome profiling of brain vessels in a mouse model of cerebrovascular pathology",auth:"[Montreal Neurological Institute]",jrn:"Biology",vol:"12(12):1500",acc:"free",cats:["prot","ninf"],doi:"https://doi.org/10.3390/biology12121500",summary:"Investigates specific proteomic alterations within the vascular beds of mice modeling chronic cerebrovascular disease.",kw:["Vessels", "Cerebrovascular Pathology", "Disease Models"]},
+  {id:6,year:2025,star:1,title:"Multiregional blood-brain barrier phenotyping identifies the prefrontal cortex as the most vulnerable region to ageing in mice",auth:"Bravo-Ferrer, Gaasdal-Bech et al. (Edinburgh)",jrn:"Brain Communications",vol:"7(5):fcaf332",acc:"free",cats:["prot"],doi:"https://doi.org/10.1093/braincomms/fcaf332",summary:"Compares BBB degradation across brain regions, finding the prefrontal cortex exhibits the earliest and most severe age-related breakdown.",kw:["Regional Vulnerability", "Prefrontal Cortex", "Phenotyping"]},
+  {id:7,year:2025,title:"Aging disrupts blood–brain and blood-spinal cord barrier homeostasis, but does not increase paracellular permeability",auth:"Cummins, Cresswell et al. (Univ. Newcastle)",jrn:"GeroScience",vol:"47:263–285",acc:"free",cats:["prot","topo"],doi:"https://doi.org/10.1007/s11357-024-01404-9",summary:"Demonstrates that while transcytosis increases with age, the physical tight junctions (paracellular route) largely remain intact.",kw:["Spinal Cord", "Homeostasis", "Paracellular Permeability"]},
+  {id:8,year:2023,star:1,title:"Fibrinogen in mice cerebral microvessels induces BBB dysregulation with aging via a DRP1-dependent pathway",auth:"Chandra et al.",jrn:"GeroScience",vol:"2023",acc:"paid",cats:["prot","ninf"],doi:"https://doi.org/10.1007/s11357-023-00988-y",summary:"Links the leakage of blood protein fibrinogen to mitochondrial dysfunction (DRP1) and subsequent BBB collapse in older mice.",kw:["Fibrinogen", "Mitochondria", "DRP1 Pathway"]},
+  {id:9,year:2022,star:1,title:"A 'multi-omics' analysis of blood–brain barrier and synaptic dysfunction in APOE4 mice",auth:"[Bhanu group, Rockefeller Univ.]",jrn:"J. Experimental Medicine",vol:"219(11):e20221137",acc:"free",cats:["prot","ninf","nvol"],doi:"https://doi.org/10.1084/jem.20221137",summary:"Integrates transcriptomics and proteomics to show how the APOE4 genotype accelerates BBB pericyte loss and synaptic failure.",kw:["Multi-omics", "APOE4", "Synaptic Dysfunction"]},
+  {id:10,year:2024,title:"Cell-type-specific nuclear proteomes for neurons, microglia, and oligodendrocytes from mouse brain cortex",auth:"[FANS Unfixed group]",jrn:"J. Proteome Research",vol:"2024",acc:"paid",cats:["prot","sc"],doi:"https://doi.org/10.1021/acs.jproteome.4c00161",summary:"Provides a high-resolution map of nuclear proteins isolated from specific glial and neuronal populations using FACS.",kw:["Nuclear Proteome", "Microglia", "Oligodendrocytes"]},
+  {id:11,year:2019,star:1,title:"Blood-brain barrier dysfunction in aging induces hyperactivation of TGFβ signaling and chronic yet reversible neural dysfunction",auth:"Senatorov, Friedman et al.",jrn:"Science Translational Medicine",vol:"11:eaaw8283",acc:"paid",cats:["ninf"],doi:"https://doi.org/10.1126/scitranslmed.aaw8283",summary:"A seminal paper demonstrating that blocking astrocytic TGFβ signaling can reverse cognitive deficits caused by aged BBB leaks.",kw:["TGFβ Signaling", "Astrocytes", "Reversibility"]},
+  {id:12,year:2024,title:"Activation of glial cells induces proinflammatory properties in brain capillary endothelial cells in vitro",auth:"[Danish group]",jrn:"Scientific Reports",vol:"2024",acc:"free",cats:["ninf"],doi:"https://doi.org/10.1038/s41598-024-78204-w",summary:"Uses in vitro co-cultures to show how activated microglia directly damage endothelial barrier function via cytokine release.",kw:["In vitro models", "Cytokines", "Endothelial Activation"]},
+  {id:13,year:2023,title:"Microglia-mediated neurovascular unit dysfunction in Alzheimer's disease",auth:"[Chinese group]",jrn:"Front. Cell. Neurosci.",vol:"2023",acc:"free",cats:["ninf","nvol"],doi:"https://doi.org/10.3389/fncel.2023.1143913",summary:"Explores the crosstalk between plaque-associated microglia and the surrounding neurovascular unit in AD progression.",kw:["Alzheimer's", "NVU", "Microglial Crosstalk"]},
+  {id:14,year:2023,title:"Molecular mechanisms of neuroinflammation in aging and Alzheimer's disease progression",auth:"[Review group]",jrn:"Int. J. Mol. Sci.",vol:"2023",acc:"free",cats:["ninf","rev"],doi:"https://doi.org/10.3390/ijms24032359",summary:"A comprehensive review detailing the molecular cascades that transition healthy aging brains into neuroinflammatory states.",kw:["Disease Progression", "Molecular Cascades"]},
+  {id:15,year:2022,title:"New insight into neurological degeneration: inflammatory cytokines and blood–brain barrier",auth:"Yang et al.",jrn:"Front. Mol. Neurosci.",vol:"2022",acc:"free",cats:["ninf","topo"],doi:"https://doi.org/10.3389/fnmol.2022.1013933",summary:"Analyzes the specific mechanisms by which circulating inflammatory cytokines degrade tight junction protein complexes.",kw:["Cytokines", "Degeneration", "Tight Junctions"]},
+  {id:16,year:2023,title:"Biological agents and the aging brain: glial inflammation and neurotoxic signaling",auth:"Latham, Moreno et al. (Colorado State)",jrn:"Front. Aging",vol:"4:1244149",acc:"free",cats:["ninf","rev"],doi:"https://doi.org/10.3389/fragi.2023.1244149",summary:"Reviews how environmental toxins and biological agents exacerbate innate glial inflammation in the aged brain.",kw:["Neurotoxicity", "Glial Inflammation", "Environmental Factors"]},
+  {id:17,year:2025,title:"The roles of microglia and astrocytes in neuroinflammation of Alzheimer's disease",auth:"[Front. Neurosci. 2025]",jrn:"Front. Neuroscience",vol:"2025",acc:"free",cats:["ninf","rev"],doi:"https://doi.org/10.3389/fnins.2025.1575453",summary:"Synthesizes recent findings on the dual protective and destructive roles of glia during Alzheimer's pathogenesis.",kw:["Astrocytes", "Microglia", "Pathogenesis"]},
+  {id:18,year:2025,star:1,title:"Spatial dynamics of brain development and neuroinflammation",auth:"[Yale group]",jrn:"Nature",vol:"2025",acc:"free",cats:["dev","ninf","sc"],doi:"https://doi.org/10.1038/s41586-025-09663-y",summary:"Groundbreaking spatial transcriptomics study mapping neuroinflammatory foci dynamically across different developmental stages.",kw:["Spatial Transcriptomics", "Brain Development", "Dynamics"]},
+  {id:19,year:2025,title:"Brain-wide cell-type-specific transcriptomic signatures of healthy ageing in mice",auth:"[Nature 2025]",jrn:"Nature",vol:"2025",acc:"free",cats:["dev","sc"],doi:"https://doi.org/10.1038/s41586-024-08350-8",summary:"Creates a comprehensive atlas of healthy cellular aging, serving as a baseline for distinguishing disease states.",kw:["Healthy Aging", "Transcriptomics", "Cell Atlas"]},
+  {id:20,year:2023,star:1,title:"Molecular and spatial signatures of mouse brain aging at single-cell resolution",auth:"Allen, Blosser et al. (Harvard/Zhuang lab)",jrn:"Cell",vol:"186(1):194–208",acc:"paid",cats:["dev","sc"],doi:"https://doi.org/10.1016/j.cell.2022.12.010",summary:"Uses MERFISH to map spatial aging signatures, revealing that aging effects are highly heterogeneous depending on local tissue context.",kw:["MERFISH", "Spatial Resolution", "Heterogeneity"]},
+  {id:21,year:2024,title:"Transcriptomic profile of mouse brain ageing in early developmental stages",auth:"[Brain Sciences 2024]",jrn:"Brain Sciences",vol:"14(6):581",acc:"free",cats:["dev"],doi:"https://doi.org/10.3390/brainsci14060581",summary:"Explores whether 'aging-like' transcriptional shifts can be observed as early as post-natal brain maturation.",kw:["Development", "Transcriptional Shifts", "Maturation"]},
+  {id:22,year:2023,title:"Atlas of the aging mouse brain reveals white matter as vulnerable foci",auth:"Hahn et al.",jrn:"Cell",vol:"186:4117–4133",acc:"paid",cats:["dev","sc"],doi:"https://doi.org/10.1016/j.cell.2023.07.027",summary:"Highlights that oligodendrocyte lineage cells and white matter tracts are among the first to show severe transcriptional aging.",kw:["White Matter", "Oligodendrocytes", "Vulnerability"]},
+  {id:23,year:2026,title:"Search for marker proteins to assess blood–brain barrier development",auth:"[Front. Neuroanatomy 2026]",jrn:"Front. Neuroanatomy",vol:"2026",acc:"free",cats:["dev","topo"],doi:"https://doi.org/10.3389/fnana.2026.1717532",summary:"Identifies novel protein markers that signify the maturation and sealing of the BBB during early embryonic development.",kw:["Biomarkers", "Embryogenesis", "Barrier Sealing"]},
+  {id:24,year:2021,title:"Single-cell analysis of blood-brain barrier response to pericyte loss",auth:"Mae et al.",jrn:"Circulation Research",vol:"128:e46",acc:"paid",cats:["nvol","sc"],doi:"https://doi.org/10.1161/CIRCRESAHA.120.317473",summary:"Analyzes the transcriptional panic response of endothelial cells when mechanically or genetically stripped of their pericyte coverage.",kw:["Pericyte Loss", "Endothelial Response", "Single-cell"]},
+  {id:25,year:2023,title:"Pericytes in the disease spotlight",auth:"[Trends Cell Biology 2023]",jrn:"Trends Cell Biology",vol:"2023",acc:"paid",cats:["nvol","rev"],doi:"https://doi.org/10.1016/j.tcb.2023.06.001",summary:"A broad review on how pericyte detachment and dysfunction is a common denominator across various neurodegenerative diseases.",kw:["Pericytes", "Detachment", "Disease Vectors"]},
+  {id:26,year:2024,title:"Microvascular and cellular dysfunctions in Alzheimer's disease: an integrative analysis perspective",auth:"[Scientific Reports 2024]",jrn:"Scientific Reports",vol:"2024",acc:"free",cats:["nvol","sc","ninf"],doi:"https://doi.org/10.1038/s41598-024-71888-0",summary:"Integrates microvascular flow data with single-cell transcriptomics to map the timeline of capillary stalling in AD models.",kw:["Capillary Stalling", "Microvascular Flow", "Integration"]},
+  {id:27,year:2024,title:"The basic requirement of tight junction proteins in BBB function and their role in pathologies",auth:"Burek et al.",jrn:"Int. J. Mol. Sci.",vol:"25(11):5601",acc:"free",cats:["topo","rev"],doi:"https://doi.org/10.3390/ijms25115601",summary:"Reviews the structural biology of claudins and occludin, emphasizing how their mutations or degradations cause barrier leaks.",kw:["Claudins", "Structural Biology", "Mutations"]},
+  {id:28,year:2023,title:"The tight junction protein occludin modulates BBB integrity and neurological function after ischemic stroke in mice",auth:"[Scientific Reports 2023]",jrn:"Scientific Reports",vol:"2023",acc:"free",cats:["topo"],doi:"https://doi.org/10.1038/s41598-023-29894-1",summary:"Demonstrates that upregulating occludin post-stroke can rescue BBB integrity and improve behavioral outcomes in mice.",kw:["Ischemic Stroke", "Occludin", "Recovery"]},
+  {id:29,year:2022,title:"Factors influencing the blood-brain barrier permeability",auth:"[Brain Research 2022]",jrn:"Brain Research",vol:"2022",acc:"paid",cats:["topo","rev"],doi:"https://doi.org/10.1016/j.brainres.2022.147886",summary:"Surveys external and internal factors, including diet, stress, and microbiome, that modulate baseline BBB permeability.",kw:["Permeability Factors", "Microbiome", "Stress"]},
+  {id:30,year:2024,title:"Endothelial αvβ3 integrin induction during hypoxia protects blood–brain barrier integrity in young and aged mice",auth:"[PNAS 2025]",jrn:"PNAS",vol:"2025",acc:"free",cats:["topo"],doi:"https://doi.org/10.1073/pnas.2510931122",summary:"Reveals a protective integrin-based feedback loop that fortifies the barrier during hypoxic stress, which blunts with age.",kw:["Integrins", "Hypoxia", "Feedback Loops"]},
+  {id:31,year:2022,title:"The blood-brain barrier in aging and neurodegeneration",auth:"Knox et al.",jrn:"Molecular Psychiatry",vol:"27:2659–2673",acc:"paid",cats:["rev","topo"],doi:"https://doi.org/10.1038/s41380-022-01511-z",summary:"A definitive review connecting age-induced physical breakdown of tight junctions to the onset of dementias.",kw:["Dementia", "Physical Breakdown", "Reviews"]},
+  {id:32,year:2025,title:"Cellular components of the blood-brain barrier and their involvement in aging-associated cognitive impairment",auth:"Shen et al. (HKU)",jrn:"Aging and Disease",vol:"16(3):1513",acc:"free",cats:["rev","nvol"],doi:"https://doi.org/10.14336/AD.202.0424",summary:"Focuses specifically on how the failure of supporting cells (astrocytes, pericytes) directly correlates with cognitive decline metrics.",kw:["Cognitive Impairment", "Supporting Cells", "Correlation"]},
+  {id:33,year:2023,title:"Blood–brain barrier breakdown in neuroinflammation: current in vitro models",auth:"Brandl & Reindl (Innsbruck)",jrn:"Int. J. Mol. Sci.",vol:"24(16):12699",acc:"free",cats:["rev","ninf"],doi:"https://doi.org/10.3390/ijms241612699",summary:"Critiques current 2D and 3D organoid models used to study neuroinflammatory BBB breakdown, proposing new best practices.",kw:["In vitro models", "Organoids", "Best Practices"]},
+  {id:34,year:2023,title:"Blood-brain barrier dysfunction in normal aging and neurodegeneration: mechanisms, impact, and treatments",auth:"Andjelkovic et al. (Univ. Michigan)",jrn:"Stroke",vol:"54(3):661–672",acc:"paid",cats:["rev"],doi:"https://doi.org/10.1161/STROKEAHA.122.040578",summary:"Outlines the transition from normal age-related leaky vessels to pathological neurodegeneration, discussing therapeutic windows.",kw:["Therapeutics", "Normal Aging", "Pathology"]},
+  {id:35,year:2025,title:"The crucial role of the blood–brain barrier in neurodegenerative diseases: mechanisms of disruption and therapeutic implications",auth:"[MDPI J. Clin. Med. 2025]",jrn:"J. Clinical Medicine",vol:"14(2):386",acc:"free",cats:["rev","ninf"],doi:"https://doi.org/10.3390/jcm14020386",summary:"Explores emerging pharmacological strategies designed to reseal the BBB to halt the progression of neurodegenerative diseases.",kw:["Pharmacology", "Therapeutic Implications", "Resealing"]},
+  {id:36,year:2015,star:1,title:"Blood-brain barrier breakdown in the aging human hippocampus",auth:"Montagne, Zlokovic et al. (USC)",jrn:"Neuron",vol:"85(2):296–302",acc:"paid",cats:["rev"],doi:"https://doi.org/10.1016/j.neuron.2014.12.032",summary:"A landmark human MRI study showing that BBB breakdown begins specifically in the hippocampus during normal aging.",kw:["Human MRI", "Hippocampus", "Landmark Study"]},
+  {id:37,year:2024,title:"The role of neuroinflammation in neurodegenerative diseases: current understanding and future therapeutic targets",auth:"[PMC Review 2024]",jrn:"Front. Aging Neurosci.",vol:"2024",acc:"free",cats:["rev","ninf"],doi:"https://doi.org/10.3389/fnagi.2024.1359655",summary:"Summarizes the latest clinical trials targeting neuroinflammatory pathways, assessing both successes and recent failures.",kw:["Clinical Trials", "Targets", "Review"]},
+  {id:38,year:2023,title:"BBB dysfunction and Alzheimer's disease: associations, pathogenic mechanisms, and therapeutic potential",auth:"[Front. Aging Neurosci. 2023]",jrn:"Front. Aging Neurosci.",vol:"15:1258640",acc:"free",cats:["rev","ninf"],doi:"https://doi.org/10.3389/fnagi.2023.1258640",summary:"Investigates whether BBB dysfunction is a prerequisite for, or a symptom of, amyloid-beta accumulation in Alzheimer's.",kw:["Amyloid-beta", "Causality", "Alzheimer's"]},
+  {id:39,year:2023,title:"Single-cell transcriptomics of peripheral blood in the aging mouse",auth:"Teo, Webb, Neretti et al. (Brown University)",jrn:"Aging (Albany NY)",vol:"15(1):6–20",acc:"free",cats:["sc","dev"],doi:"https://doi.org/10.18632/aging.204471",summary:"Profiles age-related shifts in peripheral immune cells, providing context for what crosses the compromised BBB in aged subjects.",kw:["Peripheral Immunity", "Transcriptomics", "Immune Cells"]},
+  {id:40,year:2025,title:"Neurovascular dysfunction in the development and progression of neuroinflammatory diseases",auth:"[Front. Cell. Neurosci. 2026]",jrn:"Front. Cell. Neurosci.",vol:"2026",acc:"free",cats:["nvol","ninf","rev"],doi:"https://doi.org/10.3389/fncel.2026.1741928",summary:"A forward-looking review predicting the next decade of research on how vascular health dictates neuroinflammatory outcomes.",kw:["Future Perspectives", "Vascular Health", "Outcomes"]},
+  {id:41,year:2023,title:"Establishing co-culture BBB models for different neurodegeneration conditions",auth:"[IJMS 2023]",jrn:"Int. J. Mol. Sci.",vol:"24(6):5283",acc:"free",cats:["topo","ninf"],doi:"https://doi.org/10.3390/ijms24065283",summary:"Provides detailed protocols for setting up transwell co-culture systems to accurately model distinct neurodegenerative states.",kw:["Protocols", "Co-culture", "Transwell"]},
+  {id:42,year:2025,title:"Brain endothelial cells in blood–brain barrier regulation (Wnt/VEGF pathways)",auth:"[IJMS 2025]",jrn:"Int. J. Mol. Sci.",vol:"26:5843",acc:"free",cats:["dev","topo"],doi:"https://doi.org/10.3390/ijms26125843",summary:"Delineates the opposing roles of Wnt (barrier promoting) and VEGF (barrier disrupting) signaling in endothelial regulation.",kw:["Wnt Signaling", "VEGF", "Endothelial Cells"]},
+  {id:43,year:2025,title:"Reviewing vascular influences on neuronal migration, cortical development, and neurodevelopmental disorders",auth:"[Mol. Psychiatry 2025]",jrn:"Molecular Psychiatry",vol:"2025",acc:"paid",cats:["dev","nvol"],doi:"https://doi.org/10.1038/s41380-025-03200-z",summary:"Connects early vascular malformations during cortical development to the later onset of psychiatric and neurodevelopmental disorders.",kw:["Neuronal Migration", "Psychiatry", "Malformations"]}
+];
+
+const ALL_CATS = Object.keys(CATS);
+let activeCats = new Set();
+
+function initChips(){
+  const row = document.getElementById('chips');
+  row.innerHTML = '';
+  ALL_CATS.forEach(k => {
+    const c = document.createElement('button');
+    c.className = 'chip';
+    c.dataset.k = k;
+    c.innerHTML = CATS[k].label;
+    c.onclick = () => {
+      if(activeCats.has(k)) activeCats.delete(k);
+      else activeCats.add(k);
+      c.classList.toggle('on', activeCats.has(k));
+      render();
+    };
+    row.appendChild(c);
+  });
+}
+
+function getFiltered(){
+  const q = document.getElementById('srch').value.toLowerCase().trim();
+  const yf = document.getElementById('yr-from').value;
+  const yt = document.getElementById('yr-to').value;
+  const af = document.getElementById('acc-f').value;
+  const sb = document.getElementById('sort-by').value;
+
+  let res = P.filter(p => {
+    const searchable = (p.title + p.auth + p.jrn + p.summary + p.kw.join(' ')).toLowerCase();
+    if(q && !(searchable.includes(q))) return false;
+    if(yf && p.year < +yf) return false;
+    if(yt && p.year > +yt) return false;
+    if(af && p.acc !== af) return false;
+    if(activeCats.size > 0 && ![...activeCats].some(k => p.cats.includes(k))) return false;
+    return true;
+  });
+
+  if(sb === 'year_desc') res.sort((a,b) => b.year - a.year);
+  else if(sb === 'year_asc') res.sort((a,b) => a.year - b.year);
+  else res.sort((a,b) => a.id - b.id);
+  
+  return res;
+}
+
+function toggleSort(type) {
+  const sb = document.getElementById('sort-by');
+  const ind = document.getElementById('si-year');
+  if(type === 'year') {
+    if(sb.value === 'year_desc') {
+      sb.value = 'year_asc';
+      ind.textContent = '↑';
+    } else {
+      sb.value = 'year_desc';
+      ind.textContent = '↓';
+    }
+    render();
+  }
+}
+
+function render(){
+  const res = getFiltered();
+  const tbody = document.getElementById('tbody');
+  const empty = document.getElementById('empty');
+
+  if(res.length === 0){
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = res.map((p, i) => {
+      const tags = p.cats.map(k => `<span class="tag ${CATS[k].cls}">${CATS[k].label}</span>`).join('');
+      const star = p.star ? `<span class="star">✦</span>` : '';
+      const pill = p.acc === 'free' ? `<span class="pill p-free">Open Access</span>` : `<span class="pill p-paid">Paywalled</span>`;
+      const doiShort = p.doi.replace('https://doi.org/', '');
+      const keywords = p.kw.join(' • ');
+      
+      return `<tr>
+        <td class="n">${i+1}</td>
+        <td class="yr">${p.year}</td>
+        <td class="ttl">
+          <div class="ttl-main">${star}${p.title}</div>
+          <div class="ttl-auth">${p.auth}</div>
+          <div class="ttl-summary">${p.summary}</div>
+          <div class="kw-row"><span class="kw-label">Keywords:</span> ${keywords}</div>
+          <div class="mobile-meta">
+            <strong>${p.jrn}</strong> (${p.vol})<br>
+            <a href="${p.doi}" target="_blank">DOI: ${doiShort}</a>
+          </div>
+          <div class="tag-row">${tags}</div>
+        </td>
+        <td class="jrn"><div>${p.jrn}</div><div class="jvol">${p.vol}</div></td>
+        <td class="acc">${pill}</td>
+        <td class="doi"><a class="doi-link" href="${p.doi}" target="_blank">${doiShort}</a></td>
+      </tr>`;
+    }).join('');
+  }
+
+  const free = res.filter(p => p.acc === 'free').length;
+  document.getElementById('cnt').textContent = res.length;
+  document.getElementById('tot').textContent = P.length;
+  document.getElementById('free-cnt').textContent = free;
+  document.getElementById('paid-cnt').textContent = res.length - free;
+}
+
+initChips();
+render();
+</script>
+</body>
+</html>
